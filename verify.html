@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Verify - MW Infrastructure Canon</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header>
+    <nav>
+      <a href="index.html" class="logo">MW CANON</a>
+      <div class="nav-links">
+        <a href="verify.html" class="active">Verify</a>
+        <a href="pricing.html">Licensing</a>
+        <a href="legal.html">Legal</a>
+      </div>
+    </nav>
+  </header>
+
+  <main>
+    <section class="verify-hero">
+      <h1>Document Verification</h1>
+      <p class="subtitle">Paste a SHA3-512 hash to verify authenticity.</p>
+    </section>
+
+    <section class="verify-tool">
+      <div class="verify-input-wrapper">
+        <input type="text" id="hash-input" placeholder="Paste SHA3-512 hash here..." spellcheck="false" autocomplete="off">
+        <button id="verify-btn" class="btn btn-primary">Verify</button>
+      </div>
+      <div id="verify-result" class="verify-result hidden"></div>
+    </section>
+
+    <section class="verify-info">
+      <h2>Verification Methods</h2>
+      <div class="method-grid">
+        <div class="method-item">
+          <h3>Command Line</h3>
+          <pre><code>git clone https://github.com/abrahamkolo/reliance-verify
+cd reliance-verify
+python3 verify.py</code></pre>
+        </div>
+        <div class="method-item">
+          <h3>Ethereum</h3>
+          <p>Decode the transaction input data as UTF-8. The SHA3-512 master hash is embedded in the payload.</p>
+          <a href="https://etherscan.io" class="proof-link">Etherscan &rarr;</a>
+        </div>
+        <div class="method-item">
+          <h3>Zenodo</h3>
+          <p>All 39 documents are archived with DOI: 10.5281/zenodo.18707171</p>
+          <a href="https://doi.org/10.5281/zenodo.18707171" class="proof-link">Zenodo Archive &rarr;</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <p>&copy; 2025 Reliance Infrastructure Holdings LLC. All rights reserved.</p>
+  </footer>
+
+  <script>
+    // Known hashes loaded from the canon
+    var KNOWN_HASHES = {};
+
+    // Fetch hashes from GitHub raw content
+    fetch('https://raw.githubusercontent.com/abrahamkolo/reliance-infrastructure-canon/main/verification/hashes.txt')
+      .then(function(r) { return r.text(); })
+      .then(function(text) {
+        text.split('\n').forEach(function(line) {
+          line = line.trim();
+          if (line && !line.startsWith('#')) {
+            var parts = line.split(/\s+/);
+            if (parts.length >= 2) {
+              KNOWN_HASHES[parts[0].toLowerCase()] = parts.slice(1).join(' ');
+            }
+          }
+        });
+      })
+      .catch(function() {
+        console.log('Could not load hashes from GitHub');
+      });
+
+    document.getElementById('verify-btn').addEventListener('click', function() {
+      var input = document.getElementById('hash-input').value.trim().toLowerCase();
+      var result = document.getElementById('verify-result');
+      result.classList.remove('hidden');
+
+      if (!input) {
+        result.className = 'verify-result error';
+        result.textContent = 'Please enter a hash to verify.';
+        return;
+      }
+
+      if (KNOWN_HASHES[input]) {
+        result.className = 'verify-result success';
+        result.innerHTML = 'AUTHENTIC &#x2705; &mdash; ' + KNOWN_HASHES[input];
+      } else {
+        // Check if any hash value matches
+        var found = false;
+        var keys = Object.keys(KNOWN_HASHES);
+        for (var i = 0; i < keys.length; i++) {
+          if (keys[i] === input) {
+            found = true;
+            result.className = 'verify-result success';
+            result.innerHTML = 'AUTHENTIC &#x2705; &mdash; ' + KNOWN_HASHES[keys[i]];
+            break;
+          }
+        }
+        if (!found) {
+          result.className = 'verify-result error';
+          result.innerHTML = 'NOT FOUND &#x274C; &mdash; This hash does not match any canonical document.';
+        }
+      }
+    });
+
+    document.getElementById('hash-input').addEventListener('keypress', function(e) {
+      if (e.key === 'Enter') {
+        document.getElementById('verify-btn').click();
+      }
+    });
+  </script>
+</body>
+</html>
