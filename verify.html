@@ -63,22 +63,28 @@ python3 verify.py</code></pre>
     // Known hashes loaded from the canon
     var KNOWN_HASHES = {};
 
-    // Fetch hashes from GitHub raw content
-    fetch('https://raw.githubusercontent.com/abrahamkolo/reliance-infrastructure-canon/main/verification/hashes.txt')
-      .then(function(r) { return r.text(); })
-      .then(function(text) {
-        text.split('\n').forEach(function(line) {
-          line = line.trim();
-          if (line && !line.startsWith('#')) {
-            var parts = line.split(/\s+/);
-            if (parts.length >= 2) {
-              KNOWN_HASHES[parts[0].toLowerCase()] = parts.slice(1).join(' ');
-            }
-          }
+    // Fetch hashes from local hashes.json (SEAI endpoint)
+    fetch('hashes.json')
+      .then(function(r) { return r.json(); })
+      .then(function(data) {
+        var hashes = data.hashes || {};
+        Object.keys(hashes).forEach(function(hash) {
+          var entry = hashes[hash];
+          KNOWN_HASHES[hash.toLowerCase()] = entry.document + ' (' + entry.id + ') -- ' + entry.title + ' [' + entry.status + ']';
         });
+        console.log('Loaded ' + Object.keys(KNOWN_HASHES).length + ' hashes');
       })
       .catch(function() {
-        console.log('Could not load hashes from GitHub');
+        console.log('Could not load hashes.json, falling back to GitHub');
+        fetch('https://raw.githubusercontent.com/abrahamkolo/reliance-infrastructure-canon/main/hashes.json')
+          .then(function(r) { return r.json(); })
+          .then(function(data) {
+            var hashes = data.hashes || {};
+            Object.keys(hashes).forEach(function(hash) {
+              var entry = hashes[hash];
+              KNOWN_HASHES[hash.toLowerCase()] = entry.document + ' (' + entry.id + ')';
+            });
+          });
       });
 
     document.getElementById('verify-btn').addEventListener('click', function() {
